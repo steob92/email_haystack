@@ -56,13 +56,23 @@ cover/
 *.mo
 *.pot
 
-# Django stuff:
+# Logs and local settings
 *.log
 local_settings.py
-db.sqlite3
-db.sqlite3-journal
-db.sqlite3-wal
-db.sqlite3-shm
+
+# Local databases and SQLite sidecars
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
 
 # Flask stuff:
 instance/
@@ -152,8 +162,11 @@ activemq-data/
 *.sage.py
 
 # Environments
-.env
+*.env
+*.env.*
+!.env.template
 .envrc
+.envrc.*
 .venv
 env/
 venv/
@@ -224,4 +237,61 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Local assistant state and credential stores
+.agents
+.agenst
+.aws
+.codex
+.gnupg
+.ssh
+**/.docker/config.json
+.git-credentials
+.netrc
+.npmrc
+application_default_credentials.json
+credentials.json
+secrets.json
+id_dsa
+id_ecdsa
+id_ed25519
+id_rsa
+*.jks
+*.key
+*.p12
+*.pem
+*.pfx
+
+# Temporary files, editor swap files, and local backups
+tmp/
+temp/
+tmp.json
+*.tmp
+*.temp
+*.bak
+*.backup
+*.swp
+*.swo
+*~
+/index_builder/tmp????????
+
+# Frontend dependencies and build caches
+node_modules/
+.vite/
+*.tsbuildinfo
+
+# Mail archives, generated exports, and application state
 data/
+[Tt]akeout/
+[Tt]akeout-*.tgz
+[Tt]akeout-*.zip
+*.[mM][bB][oO][xX]
+*.[eE][mM][lL]
+*.[eE][mM][lL][xX]
+*.[oO][sS][tT]
+*.[pP][sS][tT]
+emails.json
+emails.jsonl
+emails_results.json
+/index_builder/db/
+/index_builder/questionnaire.json
+/web/state/
