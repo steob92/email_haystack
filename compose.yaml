@@ -1,0 +1,88 @@
+services:
+  web:
+    build: ./web
+    environment:
+      INDEX_BUILDER_URL: http://index-builder:8000
+      MAILBOX_PARSER_URL: http://mailbox-parser:8000
+      CHAT_AGENT_URL: http://chat-agent:8000
+      WEB_IMPORT_STATE_DIR: /state
+      WEB_IMPORT_BATCH_SIZE: ${WEB_IMPORT_BATCH_SIZE:-10}
+      WEB_UPLOAD_MAX_BYTES: ${WEB_UPLOAD_MAX_BYTES:-26214400}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8000"
+    volumes:
+      - import_state:/state
+    depends_on:
+      - mailbox-parser
+      - index-builder
+      - chat-agent
+    restart: on-failure
+
+  chat-agent:
+    build: ./chat_agent
+    command: ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      CHAT_AGENT_PROVIDER: ${CHAT_AGENT_PROVIDER:-LOCAL}
+      CHAT_AGENT_LOCAL_LLM_BASE_URL: ${CHAT_AGENT_DOCKER_LOCAL_LLM_BASE_URL:-${CHAT_AGENT_LOCAL_LLM_BASE_URL:-}}
+      CHAT_AGENT_LOCAL_LLM_MODEL: ${CHAT_AGENT_LOCAL_LLM_MODEL:-}
+      CHAT_AGENT_LOCAL_LLM_API_KEY: ${CHAT_AGENT_LOCAL_LLM_API_KEY:-}
+      CHAT_AGENT_ALLOW_WEB_SEARCH: ${CHAT_AGENT_ALLOW_WEB_SEARCH:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      INDEX_BUILDER_URL: http://index-builder:8000
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-chat-agent}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - index-builder
+    restart: on-failure
+
+  jaeger:
+    profiles: [diagnostics]
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    ports:
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4318:4318"
+
+  mailbox-parser:
+    build: ./mailbox_parser
+    ports:
+      - "127.0.0.1:${MAILBOX_PARSER_PORT:-8001}:8000"
+    restart: on-failure
+
+  index-builder:
+    build: ./index_builder
+    environment:
+      INDEX_BUILDER_PROVIDER: ${INDEX_BUILDER_PROVIDER:-OPENAI}
+      INDEX_BUILDER_LOCAL_LLM_BASE_URL: ${INDEX_BUILDER_DOCKER_LOCAL_LLM_BASE_URL:-${INDEX_BUILDER_LOCAL_LLM_BASE_URL:-}}
+      INDEX_BUILDER_LOCAL_LLM_MODEL: ${INDEX_BUILDER_LOCAL_LLM_MODEL:-}
+      INDEX_BUILDER_LOCAL_LLM_API_KEY: ${INDEX_BUILDER_LOCAL_LLM_API_KEY:-}
+      INDEX_BUILDER_SYSTEM_ONE_BASE_URL: ${INDEX_BUILDER_DOCKER_SYSTEM_ONE_BASE_URL:-${INDEX_BUILDER_SYSTEM_ONE_BASE_URL:-}}
+      INDEX_BUILDER_SYSTEM_ONE_MODEL: ${INDEX_BUILDER_SYSTEM_ONE_MODEL:-}
+      INDEX_BUILDER_SYSTEM_ONE_API_KEY: ${INDEX_BUILDER_SYSTEM_ONE_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      INDEX_BUILDER_CHROMA_HOST: ${INDEX_BUILDER_CHROMA_HOST:-chroma}
+      INDEX_BUILDER_CHROMA_PORT: ${INDEX_BUILDER_CHROMA_PORT:-8000}
+      INDEX_BUILDER_QUESTIONNAIRE_PATH: /state/questionnaire.json
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${INDEX_BUILDER_PORT:-8000}:8000"
+    volumes:
+      - index_state:/state
+      - embedding_cache:/root/.cache/chroma
+    depends_on:
+      - chroma
+    restart: on-failure
+
+  chroma:
+    image: chromadb/chroma:1.5.9
+    volumes:
+      - chroma_data:/data
+
+volumes:
+  import_state:
+  index_state:
+  embedding_cache:
+  chroma_data:

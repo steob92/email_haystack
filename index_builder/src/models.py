@@ -1,6 +1,7 @@
 from typing import List, Literal, Any
-from pydantic import BaseModel, model_validator, ValidationError
+from pydantic import BaseModel, model_validator
 
+EntryIdField = Literal["message_id", "subject"]
 
 
 class Question(BaseModel):
@@ -14,10 +15,11 @@ class Question(BaseModel):
     @classmethod
     def build_model(cls, data : Any) -> Any:
         if isinstance(data, dict):
-            if not data.get("id", "").strip():
-                raise ValidationError("No `id` provided")
-            if not data.get("text", "").strip():
-                raise ValidationError("No `text` provided")
+            data = data.copy()
+            if not isinstance(data.get("id"), str) or not data["id"].strip():
+                raise ValueError("No `id` provided")
+            if not isinstance(data.get("text"), str) or not data["text"].strip():
+                raise ValueError("No `text` provided")
             
             match data.get("kind"):
                 case "noul":
@@ -27,23 +29,24 @@ class Question(BaseModel):
                 case "choice":
                     if isinstance(data.get('choices'), list):
                         if len(data.get('choices', [])) < 1:
-                            raise ValidationError("No `choices` provided")
+                            raise ValueError("No `choices` provided")
                     else :
-                        raise ValidationError("`choices` must be a list")
+                        raise ValueError("`choices` must be a list")
                     data['levels'] =[]
                                             
                 case "score":
                     if isinstance(data.get('levels'), list):
                         if len(data.get('levels', [])) < 1:
-                            raise ValidationError("No `levels` provided")
+                            raise ValueError("No `levels` provided")
                     else :
-                        raise ValidationError("`levels` must be a list")
+                        raise ValueError("`levels` must be a list")
                     data['choices'] =[]
                 case _:
-                    raise ValidationError("Incorrect question 'kind'")
+                    raise ValueError("Incorrect question 'kind'")
         return data
 
 
 class Questionaire(BaseModel):
     class_name : str
     questions : List[Question]
+    id_field: EntryIdField | None = None

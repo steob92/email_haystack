@@ -1,0 +1,22 @@
+[project]
+name = "chat-agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "dotenv>=0.9.9",
+    "fastapi>=0.165.0",
+    "httpx2",
+    "opentelemetry-api",
+    "opentelemetry-exporter-otlp-proto-http",
+    "opentelemetry-instrumentation-httpx>=0.66b2",
+    "opentelemetry-sdk",
+    "pydantic-ai>=2.77.0",
+    "pydantic-ai-harness[codemode]>=0.77.0",
+    "pydantic-ai-slim[duckduckgo]>=2.77.0",
+    "uvicorn>=0.55.0",
+]
+
+[tool.uv]
+package = false

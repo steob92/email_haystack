@@ -22,6 +22,7 @@ class Email(BaseModel):
     sender_email: str | None
     date: datetime | None
     body: str
+    message_id: str | None = None
 
     @field_validator("date", mode="before")
     @classmethod
@@ -42,9 +43,6 @@ class Email(BaseModel):
         return value.astimezone(UTC)
 
 
-DEFAULT_INPUT = Path(
-    "/home/obriens/Documents/python/email_haystack/Takeout/Mail/Download_Test.mbox"
-)
 DEFAULT_OUTPUT = Path("emails.json")
 
 # Some senders leave inline formatting in their text/plain alternative.
@@ -182,7 +180,7 @@ def get_sender(message: EmailMessage) -> Address | None:
     return next(iter(header.addresses), None)
 
 
-def main(input_file: Path = DEFAULT_INPUT, output_file: Path = DEFAULT_OUTPUT):
+def parse_mbox(input_file: Path) -> list[Email]:
     parser = BytesParser(policy=policy.default)
     mbox = mailbox.mbox(input_file, factory=parser.parse, create=False)
     try:
@@ -197,6 +195,7 @@ def main(input_file: Path = DEFAULT_INPUT, output_file: Path = DEFAULT_OUTPUT):
             body = get_body(message)
             if EXCLUDE_CONTENT.search(body):
                 continue
+            message_id = str(message["Message-ID"] or "").strip() or None
             emails.append(
                 Email(
                     sender_name=sender_name,
@@ -204,11 +203,17 @@ def main(input_file: Path = DEFAULT_INPUT, output_file: Path = DEFAULT_OUTPUT):
                     subject=decode_str(message["Subject"]),
                     date=message["Date"],
                     body=body,
+                    message_id=message_id,
                 )
             )
     finally:
         mbox.close()
 
+    return emails
+
+
+def main(input_file: Path, output_file: Path = DEFAULT_OUTPUT):
+    emails = parse_mbox(input_file)
     output_file.write_bytes(TypeAdapter(list[Email]).dump_json(emails, indent=4))
 
 
@@ -217,7 +222,7 @@ if __name__ == "__main__":
         description="Export messages from an mbox file to JSON.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    cli.add_argument("-i", "--input", type=Path, default=DEFAULT_INPUT, help="input mbox file")
+    cli.add_argument("-i", "--input", type=Path, required=True, help="input mbox file")
     cli.add_argument("-o", "--output", type=Path, default=DEFAULT_OUTPUT, help="output JSON file")
     args = cli.parse_args()
     if not args.input.is_file():
